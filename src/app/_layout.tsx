@@ -33,7 +33,6 @@ export default function RootLayout() {
       <ShareIntentProvider
         options={{
           resetOnBackground: true,
-          onResetShareIntent: () => router.replace("/"),
         }}
       >
         <Stack
@@ -44,7 +43,10 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="new" options={{ presentation: "modal", headerShown: false }} />
+          <Stack.Screen
+            name="new"
+            options={{ presentation: "modal", headerShown: false }}
+          />
           <Stack.Screen
             name="receipt/[id]"
             options={{
