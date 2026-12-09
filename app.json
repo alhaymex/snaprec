@@ -45,7 +45,14 @@
           },
           "androidIntentFilters": ["image/*"]
         }
-      ]
+      ],
+      [
+        "react-native-glyph-ocr",
+        {
+          "embedPacks": ["arabic"]
+        }
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

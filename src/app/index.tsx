@@ -35,7 +35,7 @@ export default function Index() {
 
     if (!result.canceled) {
       router.push({
-        pathname: "/shareintent",
+        pathname: "/new",
         params: { path: result.assets[0].uri },
       });
     }
