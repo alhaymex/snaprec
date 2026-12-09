@@ -5,7 +5,7 @@ export const receipts = sqliteTable("receipts", {
     .primaryKey()
     .$defaultFn(() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`),
   referenceNumber: text("reference_number").notNull(),
-  transactionAt: text("transaction_at").notNull(),
+  transactionAt: integer("transaction_at", { mode: "timestamp_ms" }),
   transactionType: text("transaction_type").notNull(),
   amount: real("amount").notNull(),
   currency: text("currency").notNull().default("SDG"),

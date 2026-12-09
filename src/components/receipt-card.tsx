@@ -3,37 +3,33 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
-
-export type Receipt = {
-  id: string;
-  merchant: string;
-  date: string;
-  total: number;
-  currency: string;
-  category: string;
-  itemCount: number;
-  image: string;
-};
+import type { ReceiptListItem } from "../hooks/use-receipts";
 
 type ReceiptCardProps = {
-  receipt: Receipt;
+  receipt: ReceiptListItem;
   onPress?: () => void;
 };
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
+function formatDate(value: Date) {
+  return value.toLocaleString(undefined, {
     day: "numeric",
     month: "short",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
 function formatAmount(amount: number, currency: string) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
 }
 
 export function ReceiptCard({ receipt, onPress }: ReceiptCardProps) {
@@ -58,18 +54,18 @@ export function ReceiptCard({ receipt, onPress }: ReceiptCardProps) {
       pressRetentionOffset={16}
     >
       <Animated.View
-        className="flex-row gap-3 rounded-2xl border border-border bg-card p-3"
+        className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5"
         style={[styles.pressable, pressed && !reduced && styles.pressed]}
       >
-        <View className="h-24 w-20 overflow-hidden rounded-xl bg-muted">
+        <View className="h-28 w-20 overflow-hidden rounded-xl bg-muted">
           {imageFailed ? (
             <View className="h-full w-full items-center justify-center">
               <Text className="text-2xl">🧾</Text>
             </View>
           ) : (
             <Image
-              source={{ uri: receipt.image }}
-              className="h-full w-full"
+              source={{ uri: receipt.imageUri }}
+              style={{ width: "100%", height: "100%" }}
               contentFit="cover"
               transition={200}
               onError={() => setImageFailed(true)}
@@ -77,28 +73,32 @@ export function ReceiptCard({ receipt, onPress }: ReceiptCardProps) {
           )}
         </View>
 
-        <View className="flex-1 justify-between py-0.5">
-          <View className="flex-row items-start justify-between gap-2">
-            <View className="flex-1">
-              <Text numberOfLines={1} className="text-base font-semibold text-card-foreground">
-                {receipt.merchant}
-              </Text>
-              <Text className="mt-0.5 text-xs text-muted-foreground">
-                {formatDate(receipt.date)}
-              </Text>
-            </View>
+        <View className="flex-1 gap-3 py-1">
+          <View className="gap-1.5">
+            <Text numberOfLines={1} className="text-base font-semibold text-card-foreground">
+              {receipt.recipientName || receipt.transactionType || "Receipt"}
+            </Text>
             <Text className="text-base font-bold text-card-foreground">
-              {formatAmount(receipt.total, receipt.currency)}
+              {formatAmount(receipt.amount, receipt.currency)}
+            </Text>
+            <Text numberOfLines={1} className="text-xs text-muted-foreground">
+              {formatDate(receipt.transactionAt ?? receipt.createdAt)}
             </Text>
           </View>
 
           <View className="flex-row items-center gap-2">
-            <View className="rounded-full bg-secondary px-2 py-0.5">
-              <Text className="text-xs font-medium text-secondary-foreground">
-                {receipt.category}
+            {receipt.status ? (
+              <View className="rounded-full bg-secondary px-2 py-0.5">
+                <Text className="text-xs font-medium text-secondary-foreground">
+                  {receipt.status}
+                </Text>
+              </View>
+            ) : null}
+            {receipt.referenceNumber ? (
+              <Text numberOfLines={1} className="flex-1 text-xs text-muted-foreground">
+                #{receipt.referenceNumber}
               </Text>
-            </View>
-            <Text className="text-xs text-muted-foreground">{receipt.itemCount} items</Text>
+            ) : null}
           </View>
         </View>
       </Animated.View>

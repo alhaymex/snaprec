@@ -156,6 +156,71 @@ export function parseBankakOcrResult(result: OcrResult): ParsedBankakReceipt {
   };
 }
 
+const MONTHS: Record<string, number> = {
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
+};
+
+/**
+ * Parses Bankak date strings like `"07-Dec-2026 21:40:37"` or `"2026-12-07 21:40:37"`
+ * into a `Date` without relying on engine-specific `Date.parse` behavior.
+ */
+export function parseBankakDate(raw: string): Date | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const dmyMatch = trimmed.match(
+    /^(\d{1,2})[-\s/]([a-zA-Z]{3})[-\s/](\d{4})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/,
+  );
+  if (dmyMatch) {
+    const [, dayStr, monStr, yearStr, hourStr = "0", minStr = "0", secStr = "0"] = dmyMatch;
+    const month = MONTHS[monStr.toLowerCase()];
+    if (month !== undefined) {
+      return new Date(
+        Number(yearStr),
+        month,
+        Number(dayStr),
+        Number(hourStr),
+        Number(minStr),
+        Number(secStr),
+      );
+    }
+  }
+
+  const ymdMatch = trimmed.match(
+    /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/,
+  );
+  if (ymdMatch) {
+    const [, yearStr, monStr, dayStr, hourStr = "0", minStr = "0", secStr = "0"] = ymdMatch;
+    return new Date(
+      Number(yearStr),
+      Number(monStr) - 1,
+      Number(dayStr),
+      Number(hourStr),
+      Number(minStr),
+      Number(secStr),
+    );
+  }
+
+  const fallback = new Date(trimmed);
+  return Number.isNaN(fallback.getTime()) ? null : fallback;
+}
+
+export function formatTransactionDateInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 export async function extractBankakReceipt(source: string): Promise<ParsedBankakReceipt> {
   const result = await recognize(source, {
     languages: ["ar", "en"],

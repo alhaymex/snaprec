@@ -18,8 +18,12 @@ import {
   ReceiptForm,
   type ReceiptFormValues,
 } from "../components/receipt-form";
-import { useSaveReceipt } from "../db/queries";
-import { extractBankakReceipt } from "../lib/bankak-ocr";
+import { useCreateReceipt } from "../hooks/use-create-receipt";
+import {
+  extractBankakReceipt,
+  formatTransactionDateInput,
+  parseBankakDate,
+} from "../lib/bankak-ocr";
 
 function resolveImagePath(
   routePath: string | undefined,
@@ -56,7 +60,7 @@ export default function NewReceiptScreen() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [form, setForm] = useState<ReceiptFormValues>(EMPTY_RECEIPT_FORM);
   const [error, setError] = useState<string | null>(null);
-  const saveReceipt = useSaveReceipt();
+  const createReceipt = useCreateReceipt();
 
   useEffect(() => {
     if (!path) return;
@@ -69,9 +73,12 @@ export default function NewReceiptScreen() {
       try {
         const receipt = await extractBankakReceipt(imagePath);
         if (!cancelled) {
+          const parsedDate = parseBankakDate(receipt.transactionAt);
           setForm({
             referenceNumber: receipt.referenceNumber,
-            transactionAt: receipt.transactionAt,
+            transactionAt: parsedDate
+              ? formatTransactionDateInput(parsedDate)
+              : receipt.transactionAt,
             transactionType: receipt.transactionType,
             amount: receipt.amount > 0 ? String(receipt.amount) : "",
             currency: receipt.currency,
@@ -104,27 +111,20 @@ export default function NewReceiptScreen() {
   }
 
   function finish() {
-    resetShareIntent(true);
-    router.replace("/");
+    resetShareIntent();
+    if (router.canDismiss()) {
+      router.dismiss();
+    } else {
+      router.replace("/");
+    }
   }
 
   async function confirm() {
     if (!path) return;
-    const parsedAmount = Number.parseFloat(form.amount.replace(/,/g, ""));
     try {
-      await saveReceipt.mutateAsync({
+      await createReceipt.mutateAsync({
         sourceImageUri: path,
-        referenceNumber: form.referenceNumber.trim(),
-        transactionAt: form.transactionAt.trim(),
-        transactionType: form.transactionType.trim(),
-        amount: Number.isFinite(parsedAmount) ? parsedAmount : 0,
-        currency: form.currency.trim() || "SDG",
-        fromAccount: form.fromAccount.trim(),
-        toAccount: form.toAccount.trim(),
-        status: form.status.trim(),
-        recipientName: form.recipientName.trim(),
-        comment: form.comment.trim() || null,
-        rawText: form.rawText,
+        form,
       });
       finish();
     } catch (err) {
@@ -199,18 +199,18 @@ export default function NewReceiptScreen() {
               <View className="flex-row gap-3 pt-2">
                 <Pressable
                   onPress={finish}
-                  disabled={saveReceipt.isPending}
+                  disabled={createReceipt.isPending}
                   className="flex-1 items-center rounded-2xl border border-border px-6 py-4 active:bg-secondary"
                 >
                   <Text className="font-semibold text-foreground">Discard</Text>
                 </Pressable>
                 <Pressable
                   onPress={confirm}
-                  disabled={saveReceipt.isPending}
+                  disabled={createReceipt.isPending}
                   className="flex-1 items-center rounded-2xl bg-primary px-6 py-4 active:opacity-80"
                 >
                   <Text className="font-semibold text-primary-foreground">
-                    {saveReceipt.isPending ? "Saving…" : "Confirm"}
+                    {createReceipt.isPending ? "Saving…" : "Confirm"}
                   </Text>
                 </Pressable>
               </View>
