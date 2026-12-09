@@ -6,8 +6,20 @@ export function listReceipts() {
   return db.select().from(receipts).orderBy(desc(receipts.createdAt));
 }
 
+export async function getReceipt(id: string) {
+  const rows = await db.select().from(receipts).where(eq(receipts.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
 export async function addReceipt(values: NewReceipt) {
   await db.insert(receipts).values(values);
+}
+
+export async function updateReceipt(id: string, values: Partial<NewReceipt>) {
+  await db
+    .update(receipts)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(receipts.id, id));
 }
 
 export async function removeReceipt(id: string) {

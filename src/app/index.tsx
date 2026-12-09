@@ -125,7 +125,14 @@ export default function Index() {
       <FlatList
         data={monthGroups}
         keyExtractor={(item) => item.key}
-        renderItem={({ item }) => <MonthReceiptsCard group={item} />}
+        renderItem={({ item }) => (
+          <MonthReceiptsCard
+            group={item}
+            onPressReceipt={(receipt) =>
+              router.push({ pathname: "/receipt/[id]", params: { id: receipt.id } })
+            }
+          />
+        )}
         contentContainerClassName="gap-4 px-4 pb-24"
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={

@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { Stack, useRouter } from "expo-router";
 import { ShareIntentProvider } from "expo-share-intent";
-import { Text, View } from "react-native";
+import { Text, useColorScheme, View } from "react-native";
 import migrations from "../../drizzle/migrations";
 import { db } from "../db";
 import { queryClient } from "../lib/query-client";
@@ -10,6 +10,8 @@ import "../global.css";
 
 export default function RootLayout() {
   const router = useRouter();
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
   const { success, error } = useMigrations(db, migrations);
 
   if (error) {
@@ -34,8 +36,23 @@ export default function RootLayout() {
           onResetShareIntent: () => router.replace("/"),
         }}
       >
-        <Stack>
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: isDark ? "#0a0a0a" : "#ffffff" },
+            headerTintColor: isDark ? "#fafafa" : "#0a0a0a",
+            headerTitleStyle: { color: isDark ? "#fafafa" : "#0a0a0a" },
+          }}
+        >
+          <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="new" options={{ presentation: "modal", headerShown: false }} />
+          <Stack.Screen
+            name="receipt/[id]"
+            options={{
+              presentation: "modal",
+              title: "Receipt details",
+              headerTransparent: false,
+            }}
+          />
         </Stack>
       </ShareIntentProvider>
     </QueryClientProvider>

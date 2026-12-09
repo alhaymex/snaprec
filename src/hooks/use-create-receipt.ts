@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReceiptFormValues } from "../components/receipt-form";
-import { receiptKeys } from "../db/queries";
 import { addReceipt } from "../db/receipts";
 import { parseBankakDate } from "../lib/bankak-ocr";
 import { deleteReceiptImage, saveReceiptImage } from "../lib/receipt-images";
+import { receiptKeys } from "./use-receipts";
 
 export interface CreateReceiptInput {
   sourceImageUri: string;
