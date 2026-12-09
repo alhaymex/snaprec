@@ -1,45 +1,108 @@
-import { useRouter } from "expo-router";
-import { useShareIntentContext } from "expo-share-intent";
-import { useEffect } from "react";
-import { Pressable, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { useState } from "react";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Fab } from "../components/fab";
+import { type Receipt, ReceiptCard } from "../components/receipt-card";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const RECEIPTS: Receipt[] = [];
+
+const FILTERS = ["All", "This week", "This month"] as const;
+type Filter = (typeof FILTERS)[number];
+
+function matchesFilter(receipt: Receipt, filter: Filter) {
+  if (filter === "All") {
+    return true;
+  }
+  const windowDays = filter === "This week" ? 7 : 30;
+  return Date.now() - new Date(receipt.date).getTime() <= windowDays * DAY;
+}
 
 export default function Index() {
-  const router = useRouter();
-  const { hasShareIntent } = useShareIntentContext();
+  const insets = useSafeAreaInsets();
+  const [filter, setFilter] = useState<Filter>("All");
+  const receipts = RECEIPTS.filter((receipt) => matchesFilter(receipt, filter));
 
-  useEffect(() => {
-    if (hasShareIntent) {
-      router.push("/shareintent");
+  async function addReceipt() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      router.push({
+        pathname: "/shareintent",
+        params: { path: result.assets[0].uri },
+      });
     }
-  }, [hasShareIntent, router]);
+  }
 
   return (
-    <SafeAreaView className="flex-1 bg-white dark:bg-neutral-950">
-      <View className="flex-1 items-center justify-center gap-8 px-6">
-        <View className="items-center gap-3">
-          <View className="size-20 items-center justify-center rounded-3xl bg-violet-600">
-            <Text className="text-4xl">🎬</Text>
-          </View>
-          <Text className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">
-            SnapRec
-          </Text>
-          <Text className="max-w-xs text-center text-base leading-relaxed text-neutral-500 dark:text-neutral-400">
-            Capture, recognize, and organize text from your screenshots.
-          </Text>
+    <View
+      className="flex-1 bg-background"
+      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+    >
+      <View className="gap-3 pb-3 pt-2">
+        <View className="px-4">
+          <Text className="text-3xl font-bold tracking-tight text-foreground">Receipts</Text>
+          <Text className="text-sm text-muted-foreground">{receipts.length} saved</Text>
         </View>
 
-        <View className="w-full gap-3">
-          <Pressable className="items-center rounded-2xl bg-violet-600 px-6 py-4 active:bg-violet-700">
-            <Text className="text-base font-semibold text-white">Get started</Text>
-          </Pressable>
-          <Pressable className="items-center rounded-2xl border border-neutral-200 px-6 py-4 active:bg-neutral-100 dark:border-neutral-800 dark:active:bg-neutral-900">
-            <Text className="text-base font-semibold text-neutral-900 dark:text-white">
-              Import a screenshot
-            </Text>
-          </Pressable>
-        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 px-4"
+        >
+          {FILTERS.map((item) => {
+            const active = item === filter;
+            return (
+              <Pressable
+                key={item}
+                onPress={() => {
+                  if (item !== filter) {
+                    Haptics.selectionAsync().catch(() => {});
+                    setFilter(item);
+                  }
+                }}
+                className={
+                  active
+                    ? "rounded-full bg-primary px-4 py-2"
+                    : "rounded-full border border-border px-4 py-2"
+                }
+              >
+                <Text
+                  className={
+                    active
+                      ? "text-sm font-semibold text-primary-foreground"
+                      : "text-sm font-medium text-muted-foreground"
+                  }
+                >
+                  {item}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
-    </SafeAreaView>
+
+      <FlatList
+        data={receipts}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <ReceiptCard receipt={item} />}
+        contentContainerClassName="gap-3 px-4 pb-24"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View className="items-center py-20">
+            <Text className="text-muted-foreground">No receipts yet</Text>
+          </View>
+        }
+      />
+
+      <Fab onPress={addReceipt} />
+    </View>
   );
 }

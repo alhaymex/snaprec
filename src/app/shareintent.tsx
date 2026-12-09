@@ -1,6 +1,6 @@
 import { recognizeText } from "@infinitered/react-native-mlkit-text-recognition";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
 import { useEffect, useState } from "react";
 import {
@@ -14,20 +14,22 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ShareIntent() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { shareIntent, resetShareIntent } = useShareIntentContext();
+  const { path: routePath } = useLocalSearchParams<{ path?: string }>();
 
-  const file = shareIntent.files?.[0] ?? null;
+  const path = routePath ?? shareIntent.files?.[0]?.path ?? null;
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [recognized, setRecognized] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) {
+    if (!path) {
       return;
     }
 
@@ -50,12 +52,12 @@ export default function ShareIntent() {
       }
     }
 
-    run(file.path);
+    run(path);
 
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [path]);
 
   function finish() {
     resetShareIntent(true);
@@ -66,24 +68,25 @@ export default function ShareIntent() {
     Alert.alert("Receipt confirmed", "", [{ text: "Done", onPress: finish }]);
   }
 
-  if (!file) {
+  if (!path) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-white px-6 dark:bg-neutral-950">
-        <Text className="text-center text-base text-neutral-500 dark:text-neutral-400">
-          No image was shared to SnapRec.
-        </Text>
-        <Pressable
-          onPress={finish}
-          className="rounded-2xl bg-violet-600 px-6 py-3 active:bg-violet-700"
-        >
-          <Text className="font-semibold text-white">Go back</Text>
+      <View
+        className="flex-1 items-center justify-center gap-4 bg-background px-6"
+        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+      >
+        <Text className="text-center text-base text-muted-foreground">No image selected.</Text>
+        <Pressable onPress={finish} className="rounded-2xl bg-primary px-6 py-3 active:opacity-80">
+          <Text className="font-semibold text-primary-foreground">Go back</Text>
         </Pressable>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white dark:bg-neutral-950">
+    <View
+      className="flex-1 bg-background"
+      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+    >
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -93,32 +96,28 @@ export default function ShareIntent() {
           contentContainerClassName="gap-4 px-4 py-4"
           keyboardShouldPersistTaps="handled"
         >
-          <Text className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-            Review receipt
-          </Text>
+          <Text className="text-2xl font-bold tracking-tight text-foreground">Review receipt</Text>
 
-          <View className="h-80 w-full overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900">
-            <Image source={{ uri: file.path }} className="h-full w-full" contentFit="contain" />
+          <View className="h-80 w-full overflow-hidden rounded-2xl border border-border bg-muted">
+            <Image source={{ uri: path }} className="h-full w-full" contentFit="contain" />
           </View>
 
           <View className="gap-2">
-            <Text className="text-sm font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            <Text className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Extracted text
             </Text>
 
             {status === "loading" ? (
-              <View className="flex-row items-center gap-3 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+              <View className="flex-row items-center gap-3 rounded-2xl border border-border p-4">
                 <ActivityIndicator />
-                <Text className="text-neutral-500 dark:text-neutral-400">Recognizing text…</Text>
+                <Text className="text-muted-foreground">Recognizing text…</Text>
               </View>
             ) : null}
 
             {status === "error" ? (
-              <View className="gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
-                <Text className="font-semibold text-red-700 dark:text-red-300">
-                  Could not read the receipt
-                </Text>
-                <Text className="text-sm text-red-600 dark:text-red-400">{error}</Text>
+              <View className="gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-4">
+                <Text className="font-semibold text-destructive">Could not read the receipt</Text>
+                <Text className="text-sm text-destructive">{error}</Text>
               </View>
             ) : null}
 
@@ -127,7 +126,7 @@ export default function ShareIntent() {
                 multiline
                 value={recognized}
                 onChangeText={setRecognized}
-                className="min-h-40 rounded-2xl border border-neutral-200 p-4 text-base leading-relaxed text-neutral-900 dark:border-neutral-800 dark:text-white"
+                className="min-h-40 rounded-2xl border border-input bg-card p-4 text-base leading-relaxed text-foreground"
                 placeholder="Recognized text will appear here"
                 placeholderTextColor="#9ca3af"
                 textAlignVertical="top"
@@ -140,19 +139,19 @@ export default function ShareIntent() {
           <View className="flex-row gap-3 px-4 pb-4">
             <Pressable
               onPress={finish}
-              className="flex-1 items-center rounded-2xl border border-neutral-200 px-6 py-4 active:bg-neutral-100 dark:border-neutral-800 dark:active:bg-neutral-900"
+              className="flex-1 items-center rounded-2xl border border-border px-6 py-4 active:bg-secondary"
             >
-              <Text className="font-semibold text-neutral-900 dark:text-white">Discard</Text>
+              <Text className="font-semibold text-foreground">Discard</Text>
             </Pressable>
             <Pressable
               onPress={confirm}
-              className="flex-1 items-center rounded-2xl bg-violet-600 px-6 py-4 active:bg-violet-700"
+              className="flex-1 items-center rounded-2xl bg-primary px-6 py-4 active:opacity-80"
             >
-              <Text className="font-semibold text-white">Confirm</Text>
+              <Text className="font-semibold text-primary-foreground">Confirm</Text>
             </Pressable>
           </View>
         ) : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
