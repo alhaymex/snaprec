@@ -19,6 +19,7 @@ import {
   type ReceiptFormValues,
 } from "../components/receipt-form";
 import { useCreateReceipt } from "../hooks/use-create-receipt";
+import { useReceiptByReference } from "../hooks/use-receipts";
 import {
   extractBankakReceipt,
   formatTransactionDateInput,
@@ -61,6 +62,7 @@ export default function NewReceiptScreen() {
   const [form, setForm] = useState<ReceiptFormValues>(EMPTY_RECEIPT_FORM);
   const [error, setError] = useState<string | null>(null);
   const createReceipt = useCreateReceipt();
+  const { data: duplicate } = useReceiptByReference(status === "ready" ? form.referenceNumber : "");
 
   useEffect(() => {
     if (!path) return;
@@ -194,6 +196,34 @@ export default function NewReceiptScreen() {
 
           {status === "ready" ? (
             <>
+              {duplicate ? (
+                <View className="gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+                  <View className="gap-0.5">
+                    <Text className="font-semibold text-amber-600 dark:text-amber-400">
+                      Receipt already saved
+                    </Text>
+                    <Text className="text-sm text-foreground">
+                      #{duplicate.referenceNumber} · {duplicate.amount} {duplicate.currency}
+                      {duplicate.recipientName ? ` · ${duplicate.recipientName}` : ""}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      resetShareIntent();
+                      router.replace({
+                        pathname: "/receipt/[id]",
+                        params: { id: duplicate.id },
+                      });
+                    }}
+                    className="self-start rounded-xl bg-amber-500/20 px-3.5 py-2 active:opacity-80"
+                  >
+                    <Text className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                      View existing
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
               <ReceiptForm values={form} onChange={updateField} />
 
               <View className="flex-row gap-3 pt-2">
@@ -206,11 +236,15 @@ export default function NewReceiptScreen() {
                 </Pressable>
                 <Pressable
                   onPress={confirm}
-                  disabled={createReceipt.isPending}
-                  className="flex-1 items-center rounded-2xl bg-primary px-6 py-4 active:opacity-80"
+                  disabled={createReceipt.isPending || Boolean(duplicate)}
+                  className={
+                    duplicate
+                      ? "flex-1 items-center rounded-2xl bg-primary/40 px-6 py-4"
+                      : "flex-1 items-center rounded-2xl bg-primary px-6 py-4 active:opacity-80"
+                  }
                 >
                   <Text className="font-semibold text-primary-foreground">
-                    {createReceipt.isPending ? "Saving…" : "Confirm"}
+                    {createReceipt.isPending ? "Saving…" : duplicate ? "Already saved" : "Confirm"}
                   </Text>
                 </Pressable>
               </View>

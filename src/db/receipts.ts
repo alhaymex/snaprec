@@ -11,6 +11,17 @@ export async function getReceipt(id: string) {
   return rows[0] ?? null;
 }
 
+export async function getReceiptByReferenceNumber(referenceNumber: string) {
+  const trimmed = referenceNumber.trim();
+  if (!trimmed) return null;
+  const rows = await db
+    .select()
+    .from(receipts)
+    .where(eq(receipts.referenceNumber, trimmed))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function addReceipt(values: NewReceipt) {
   await db.insert(receipts).values(values);
 }

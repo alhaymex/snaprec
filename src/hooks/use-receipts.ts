@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReceiptFormValues } from "../components/receipt-form";
-import { getReceipt, listReceipts, removeReceipt, updateReceipt } from "../db/receipts";
+import {
+  getReceipt,
+  getReceiptByReferenceNumber,
+  listReceipts,
+  removeReceipt,
+  updateReceipt,
+} from "../db/receipts";
 import type { ReceiptRow } from "../db/schema";
 import { parseBankakDate } from "../lib/bankak-ocr";
 import { deleteReceiptImage, getReceiptImageUri } from "../lib/receipt-images";
@@ -9,6 +15,7 @@ export const receiptKeys = {
   all: ["receipts"] as const,
   list: () => [...receiptKeys.all, "list"] as const,
   detail: (id: string) => [...receiptKeys.all, "detail", id] as const,
+  byReference: (ref: string) => [...receiptKeys.all, "reference", ref] as const,
 };
 
 export type ReceiptListItem = ReceiptRow & {
@@ -48,6 +55,18 @@ export function useReceipt(id: string | undefined) {
         imageUri: getReceiptImageUri(row.imageFilename),
       };
     },
+  });
+}
+
+/**
+ * Looks up an existing receipt by its reference number (for duplicate checks).
+ */
+export function useReceiptByReference(referenceNumber: string) {
+  const trimmed = referenceNumber.trim();
+  return useQuery({
+    queryKey: receiptKeys.byReference(trimmed),
+    enabled: trimmed.length > 0,
+    queryFn: () => getReceiptByReferenceNumber(trimmed),
   });
 }
 

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReceiptFormValues } from "../components/receipt-form";
-import { addReceipt } from "../db/receipts";
+import { addReceipt, getReceiptByReferenceNumber } from "../db/receipts";
 import { parseBankakDate } from "../lib/bankak-ocr";
 import { deleteReceiptImage, saveReceiptImage } from "../lib/receipt-images";
 import { receiptKeys } from "./use-receipts";
@@ -23,13 +23,21 @@ export function useCreateReceipt() {
 
   return useMutation({
     mutationFn: async ({ sourceImageUri, form }: CreateReceiptInput) => {
+      const referenceNumber = form.referenceNumber.trim();
+      if (referenceNumber) {
+        const existing = await getReceiptByReferenceNumber(referenceNumber);
+        if (existing) {
+          throw new Error(`Receipt #${referenceNumber} is already saved.`);
+        }
+      }
+
       const imageFilename = saveReceiptImage(normalizeFileUri(sourceImageUri));
       const parsedAmount = Number.parseFloat(form.amount.replace(/,/g, ""));
       const transactionAt = parseBankakDate(form.transactionAt);
 
       try {
         await addReceipt({
-          referenceNumber: form.referenceNumber.trim(),
+          referenceNumber,
           transactionAt,
           transactionType: form.transactionType.trim(),
           amount: Number.isFinite(parsedAmount) ? parsedAmount : 0,

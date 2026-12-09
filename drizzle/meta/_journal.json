@@ -22,6 +22,13 @@
       "when": 1796849263071,
       "tag": "0002_needy_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796851352510,
+      "tag": "0003_mysterious_king_bedlam",
+      "breakpoints": true
     }
   ]
 }

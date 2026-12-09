@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `receipts_reference_number_unique` ON `receipts` (`reference_number`);

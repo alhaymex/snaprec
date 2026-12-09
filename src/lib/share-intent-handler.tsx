@@ -5,8 +5,7 @@ import { useEffect } from "react";
 export function ShareIntentHandler() {
   const router = useRouter();
 
-  const { hasShareIntent, shareIntent, resetShareIntent, error } =
-    useShareIntent();
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
 
   useEffect(() => {
     if (!hasShareIntent || !shareIntent) return;
