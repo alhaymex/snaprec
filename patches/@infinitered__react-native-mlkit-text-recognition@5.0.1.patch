@@ -1,0 +1,40 @@
+diff --git a/ios/RNMLKitTextRecord.swift b/ios/RNMLKitTextRecord.swift
+index 7672854c2280694a5ad258a515d8f8cc76955ad9..8b973f6e11949f4c36705c11439ceab9af801e76 100644
+--- a/ios/RNMLKitTextRecord.swift
++++ b/ios/RNMLKitTextRecord.swift
+@@ -44,7 +44,7 @@ func mapRectToRecord(_ rect: CGRect?) -> RectRecord {
+     )
+ }
+ 
+-func mapElementToRecord(_ element: TextElement) -> TextElementRecord {
++func mapElementToRecord(_ element: MLKitTextRecognition.TextElement) -> TextElementRecord {
+     return TextElementRecord(
+         text: element.text,
+         frame: mapRectToRecord(element.frame),
+@@ -52,7 +52,7 @@ func mapElementToRecord(_ element: TextElement) -> TextElementRecord {
+     )
+ }
+ 
+-func mapLineToRecord(_ line: TextLine) -> TextLineRecord {
++func mapLineToRecord(_ line: MLKitTextRecognition.TextLine) -> TextLineRecord {
+     return TextLineRecord(
+         text: line.text,
+         frame: mapRectToRecord(line.frame),
+@@ -61,7 +61,7 @@ func mapLineToRecord(_ line: TextLine) -> TextLineRecord {
+     )
+ }
+ 
+-func mapTextBlockToRecord(_ textBlock: TextBlock) -> BlockRecord {
++func mapTextBlockToRecord(_ textBlock: MLKitTextRecognition.TextBlock) -> BlockRecord {
+     return BlockRecord(
+         text: textBlock.text,
+         frame: mapRectToRecord(textBlock.frame),
+@@ -70,7 +70,7 @@ func mapTextBlockToRecord(_ textBlock: TextBlock) -> BlockRecord {
+     )
+ }
+ 
+-func mapTextToRecord(_ text: Text) -> TextRecord {
++func mapTextToRecord(_ text: MLKitTextRecognition.Text) -> TextRecord {
+     return TextRecord(
+         text: text.text,
+         blocks: text.blocks.map(mapTextBlockToRecord)
