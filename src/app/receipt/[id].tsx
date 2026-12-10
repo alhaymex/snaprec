@@ -1,6 +1,8 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +25,7 @@ import {
 } from "../../components/receipt-form";
 import { useReceipt, useRemoveReceipt, useUpdateReceipt } from "../../hooks/use-receipts";
 import { formatTransactionDateInput } from "../../lib/bankak-ocr";
+import { receiptSchema } from "../../lib/schemas";
 
 export default function ReceiptDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -34,25 +37,13 @@ export default function ReceiptDetailScreen() {
   const updateReceipt = useUpdateReceipt();
   const removeReceipt = useRemoveReceipt();
 
-  const [initialForm, setInitialForm] = useState<ReceiptFormValues>(EMPTY_RECEIPT_FORM);
-  const [form, setForm] = useState<ReceiptFormValues>(EMPTY_RECEIPT_FORM);
+  const { control, handleSubmit, reset, formState } = useForm<ReceiptFormValues>({
+    defaultValues: EMPTY_RECEIPT_FORM,
+    resolver: zodResolver(receiptSchema),
+  });
   const [viewerOpen, setViewerOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
-
-  const isDirty = useMemo(
-    () =>
-      form.referenceNumber !== initialForm.referenceNumber ||
-      form.transactionAt !== initialForm.transactionAt ||
-      form.transactionType !== initialForm.transactionType ||
-      form.amount !== initialForm.amount ||
-      form.currency !== initialForm.currency ||
-      form.fromAccount !== initialForm.fromAccount ||
-      form.toAccount !== initialForm.toAccount ||
-      form.status !== initialForm.status ||
-      form.recipientName !== initialForm.recipientName ||
-      form.comment !== initialForm.comment,
-    [form, initialForm],
-  );
+  const isDirty = formState.isDirty;
 
   useEffect(() => {
     if (!receipt) return;
@@ -69,9 +60,8 @@ export default function ReceiptDetailScreen() {
       comment: receipt.comment ?? "",
       rawText: receipt.rawText,
     };
-    setInitialForm(loaded);
-    setForm(loaded);
-  }, [receipt]);
+    reset(loaded);
+  }, [receipt, reset]);
 
   usePreventRemove(isDirty && !isClosing, ({ repeat }) => {
     Alert.alert("Unsaved changes", "You have unsaved changes. Discard them?", [
@@ -93,10 +83,6 @@ export default function ReceiptDetailScreen() {
     }
   }, [isClosing, router]);
 
-  function updateField<K extends keyof ReceiptFormValues>(key: K, value: ReceiptFormValues[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
   function goBack() {
     if (router.canGoBack()) {
       router.back();
@@ -105,10 +91,10 @@ export default function ReceiptDetailScreen() {
     }
   }
 
-  async function save() {
+  async function save(values: ReceiptFormValues) {
     if (!receipt || !isDirty || updateReceipt.isPending) return;
     try {
-      await updateReceipt.mutateAsync({ id: receipt.id, form });
+      await updateReceipt.mutateAsync({ id: receipt.id, form: values });
       setIsClosing(true);
     } catch (err) {
       Alert.alert(
@@ -117,6 +103,8 @@ export default function ReceiptDetailScreen() {
       );
     }
   }
+
+  const saveForm = handleSubmit(save);
 
   function confirmDelete() {
     if (!receipt) return;
@@ -195,7 +183,7 @@ export default function ReceiptDetailScreen() {
             label="Save"
             tint={isDirty ? iconTint : "#8e8e93"}
             disabled={!isDirty || updateReceipt.isPending}
-            onPress={save}
+            onPress={() => saveForm()}
           />
         </Stack.Toolbar.View>
       </Stack.Toolbar>
@@ -227,7 +215,7 @@ export default function ReceiptDetailScreen() {
             Tap image to view full screen
           </Text>
 
-          <ReceiptForm values={form} onChange={updateField} />
+          <ReceiptForm control={control} />
         </ScrollView>
       </KeyboardAvoidingView>
 

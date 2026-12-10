@@ -1,7 +1,9 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useShareIntentContext } from "expo-share-intent";
 import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
@@ -25,6 +27,7 @@ import {
   formatTransactionDateInput,
   parseBankakDate,
 } from "../lib/bankak-ocr";
+import { receiptSchema } from "../lib/schemas";
 
 function resolveImagePath(
   routePath: string | undefined,
@@ -59,10 +62,14 @@ export default function NewReceiptScreen() {
   const path = resolveImagePath(routePath, routeImage, shareIntent.files?.[0]?.path);
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [form, setForm] = useState<ReceiptFormValues>(EMPTY_RECEIPT_FORM);
   const [error, setError] = useState<string | null>(null);
   const createReceipt = useCreateReceipt();
-  const { data: duplicate } = useReceiptByReference(status === "ready" ? form.referenceNumber : "");
+  const { control, handleSubmit, reset } = useForm<ReceiptFormValues>({
+    defaultValues: EMPTY_RECEIPT_FORM,
+    resolver: zodResolver(receiptSchema),
+  });
+  const referenceNumber = useWatch({ control, name: "referenceNumber" });
+  const { data: duplicate } = useReceiptByReference(status === "ready" ? referenceNumber : "");
 
   useEffect(() => {
     if (!path) return;
@@ -76,7 +83,7 @@ export default function NewReceiptScreen() {
         const receipt = await extractBankakReceipt(imagePath);
         if (!cancelled) {
           const parsedDate = parseBankakDate(receipt.transactionAt);
-          setForm({
+          reset({
             referenceNumber: receipt.referenceNumber,
             transactionAt: parsedDate
               ? formatTransactionDateInput(parsedDate)
@@ -106,11 +113,7 @@ export default function NewReceiptScreen() {
     return () => {
       cancelled = true;
     };
-  }, [path]);
-
-  function updateField<K extends keyof ReceiptFormValues>(key: K, value: ReceiptFormValues[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
+  }, [path, reset]);
 
   function finish() {
     if (router.canDismiss()) {
@@ -121,12 +124,12 @@ export default function NewReceiptScreen() {
     resetShareIntent();
   }
 
-  async function confirm() {
+  async function confirm(values: ReceiptFormValues) {
     if (!path) return;
     try {
       await createReceipt.mutateAsync({
         sourceImageUri: path,
-        form,
+        form: values,
       });
       finish();
     } catch (err) {
@@ -136,6 +139,8 @@ export default function NewReceiptScreen() {
       );
     }
   }
+
+  const submit = handleSubmit(confirm);
 
   if (!path) {
     return (
@@ -224,7 +229,7 @@ export default function NewReceiptScreen() {
                 </View>
               ) : null}
 
-              <ReceiptForm values={form} onChange={updateField} />
+              <ReceiptForm control={control} />
 
               <View className="flex-row gap-3 pt-2">
                 <Pressable
@@ -235,7 +240,7 @@ export default function NewReceiptScreen() {
                   <Text className="font-semibold text-foreground">Discard</Text>
                 </Pressable>
                 <Pressable
-                  onPress={confirm}
+                  onPress={() => submit()}
                   disabled={createReceipt.isPending || Boolean(duplicate)}
                   className={
                     duplicate

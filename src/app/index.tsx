@@ -1,64 +1,36 @@
-import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
+import { Share2 } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fab } from "../components/fab";
-import { MonthReceiptsCard, type MonthReceiptsGroup } from "../components/month-receipts-card";
-import { type ReceiptListItem, useReceipts } from "../hooks/use-receipts";
-
-const DAY = 24 * 60 * 60 * 1000;
-
-const FILTERS = ["All", "This week", "This month"] as const;
-type Filter = (typeof FILTERS)[number];
-
-function matchesFilter(receipt: ReceiptListItem, filter: Filter) {
-  if (filter === "All") {
-    return true;
-  }
-  const windowDays = filter === "This week" ? 7 : 30;
-  const date = receipt.transactionAt ?? receipt.createdAt;
-  return Date.now() - date.getTime() <= windowDays * DAY;
-}
-
-function groupByMonth(receipts: ReceiptListItem[]): MonthReceiptsGroup[] {
-  const groups = new Map<string, MonthReceiptsGroup>();
-
-  const sorted = [...receipts].sort((a, b) => {
-    const aTime = (a.transactionAt ?? a.createdAt).getTime();
-    const bTime = (b.transactionAt ?? b.createdAt).getTime();
-    return bTime - aTime;
-  });
-
-  for (const receipt of sorted) {
-    const date = receipt.transactionAt ?? receipt.createdAt;
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-    const existing = groups.get(key);
-    if (existing) {
-      existing.receipts.push(receipt);
-    } else {
-      const label = date.toLocaleDateString(undefined, {
-        month: "long",
-        year: "numeric",
-      });
-      groups.set(key, { key, label, receipts: [receipt] });
-    }
-  }
-
-  return Array.from(groups.values());
-}
+import { MonthSwitcher } from "../components/month-switcher";
+import { PayrollSummaryCard } from "../components/payroll-summary-card";
+import { PersonPayrollRow } from "../components/person-payroll-row";
+import { type WatchlistItem, WatchlistSection } from "../components/watchlist-section";
+import { useReceipts } from "../hooks/use-receipts";
+import { addMonths, groupByPerson, receiptsInMonth, startOfMonth, sumAmount } from "../lib/payroll";
+import { useThemeColors } from "../lib/theme";
 
 export default function Index() {
   const insets = useSafeAreaInsets();
-  const [filter, setFilter] = useState<Filter>("All");
+  const { foreground } = useThemeColors();
   const { data = [], isLoading } = useReceipts();
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
 
-  const filtered = useMemo(
-    () => data.filter((receipt) => matchesFilter(receipt, filter)),
-    [data, filter],
+  const now = useMemo(() => new Date(), []);
+  const month = useMemo(() => addMonths(startOfMonth(now), monthOffset), [now, monthOffset]);
+  const previousMonth = useMemo(() => addMonths(month, -1), [month]);
+  const monthReceipts = useMemo(() => receiptsInMonth(data, month), [data, month]);
+  const previousTotal = useMemo(
+    () => sumAmount(receiptsInMonth(data, previousMonth)),
+    [data, previousMonth],
   );
-  const monthGroups = useMemo(() => groupByMonth(filtered), [filtered]);
+  const people = useMemo(() => groupByPerson(monthReceipts), [monthReceipts]);
+  const total = useMemo(() => sumAmount(monthReceipts), [monthReceipts]);
+  const currency = monthReceipts[0]?.currency ?? "SDG";
 
   async function addReceipt() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -74,80 +46,103 @@ export default function Index() {
     }
   }
 
+  function exportPlaceholder() {
+    Alert.alert("Export Excel", "Excel export is coming next.");
+  }
+
   return (
-    <View
-      className="flex-1 bg-background"
-      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-    >
-      <View className="gap-3 pb-3 pt-2">
-        <View className="px-4">
-          {/*<Text className="text-3xl font-bold tracking-tight text-foreground">Receipts</Text>*/}
-          <Text className="text-sm text-muted-foreground">{filtered.length} saved</Text>
+    <View className="flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="gap-5 px-4 pb-28 pt-2"
+      >
+        <View className="flex-row items-center justify-between">
+          <MonthSwitcher
+            month={month}
+            canGoNext={monthOffset < 0}
+            onPrev={() => setMonthOffset((offset) => offset - 1)}
+            onNext={() => setMonthOffset((offset) => Math.min(0, offset + 1))}
+            onToday={() => setMonthOffset(0)}
+          />
+          <Pressable
+            onPress={exportPlaceholder}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Export Excel"
+            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-secondary"
+          >
+            <Share2 size={18} color={foreground} strokeWidth={1.9} />
+          </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 px-4"
-        >
-          {FILTERS.map((item) => {
-            const active = item === filter;
-            return (
-              <Pressable
-                key={item}
-                onPress={() => {
-                  if (item !== filter) {
-                    Haptics.selectionAsync().catch(() => {});
-                    setFilter(item);
-                  }
-                }}
-                className={
-                  active
-                    ? "rounded-full bg-primary px-4 py-2"
-                    : "rounded-full border border-border px-4 py-2"
-                }
-              >
-                <Text
-                  className={
-                    active
-                      ? "text-sm font-semibold text-primary-foreground"
-                      : "text-sm font-medium text-muted-foreground"
-                  }
-                >
-                  {item}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+        <PayrollSummaryCard
+          total={total}
+          currency={currency}
+          payments={monthReceipts.length}
+          peopleCount={people.length}
+          previousTotal={previousTotal}
+          previousMonth={previousMonth}
+        />
 
-      <FlatList
-        data={monthGroups}
-        keyExtractor={(item) => item.key}
-        renderItem={({ item }) => (
-          <MonthReceiptsCard
-            group={item}
-            onPressReceipt={(receipt) =>
-              router.push({ pathname: "/receipt/[id]", params: { id: receipt.id } })
-            }
-          />
-        )}
-        contentContainerClassName="gap-4 px-4 pb-24"
-        showsVerticalScrollIndicator={false}
-        contentInsetAdjustmentBehavior="automatic"
-        ListEmptyComponent={
-          <View className="items-center py-20">
-            {isLoading ? (
-              <ActivityIndicator />
-            ) : (
-              <Text className="text-muted-foreground">No receipts yet</Text>
-            )}
+        <WatchlistSection
+          items={watchlist}
+          monthReceipts={monthReceipts}
+          onAdd={(item) => setWatchlist((prev) => [...prev, item])}
+          onRemove={(id) => setWatchlist((prev) => prev.filter((item) => item.id !== id))}
+        />
+
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between px-1">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Payments
+            </Text>
+            {people.length > 0 ? (
+              <Text className="text-xs text-muted-foreground">
+                {people.length} {people.length === 1 ? "person" : "people"}
+              </Text>
+            ) : null}
           </View>
-        }
-      />
+
+          {isLoading ? (
+            <View className="items-center py-16">
+              <ActivityIndicator />
+            </View>
+          ) : people.length === 0 ? (
+            <EmptyMonth />
+          ) : (
+            <View className="overflow-hidden rounded-2xl border border-border bg-card">
+              {people.map((group, index) => (
+                <PersonPayrollRow
+                  key={group.key}
+                  group={group}
+                  isFirst={index === 0}
+                  onPressReceipt={(receipt) =>
+                    router.push({
+                      pathname: "/receipt/[id]",
+                      params: { id: receipt.id },
+                    })
+                  }
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      </ScrollView>
 
       <Fab onPress={addReceipt} />
+    </View>
+  );
+}
+
+function EmptyMonth() {
+  return (
+    <View className="items-center gap-2 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12">
+      <Text className="text-3xl">🧾</Text>
+      <Text className="text-sm font-semibold text-foreground">No payments recorded</Text>
+      <Text className="text-center text-xs text-muted-foreground">
+        Share a Bankak receipt, or tap + to add one.
+      </Text>
     </View>
   );
 }

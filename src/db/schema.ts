@@ -1,9 +1,17 @@
-import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
+/**
+ * A snapshot of what the bank printed. Never edited to follow watchlist
+ * changes: toAccount and recipientName are facts, not references.
+ */
 export const receipts = sqliteTable("receipts", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`),
+  id: text("id").primaryKey(),
   referenceNumber: text("reference_number").notNull().unique(),
   transactionAt: integer("transaction_at", { mode: "timestamp_ms" }),
   transactionType: text("transaction_type").notNull(),
@@ -24,5 +32,18 @@ export const receipts = sqliteTable("receipts", {
     .$defaultFn(() => new Date()),
 });
 
+/** People the user wants to pay. Persists month to month. */
+export const watchlist = sqliteTable("watchlist", {
+  id: text("id").primaryKey(),
+  name: text().notNull(),
+  amount: real("amount"),
+  checkedMonth: text("checked_month"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export type ReceiptRow = typeof receipts.$inferSelect;
 export type NewReceipt = typeof receipts.$inferInsert;
+export type WatchlistRow = typeof watchlist.$inferSelect;
+export type NewWatchlistRow = typeof watchlist.$inferInsert;

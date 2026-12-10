@@ -4,6 +4,7 @@ import { addReceipt, getReceiptByReferenceNumber } from "../db/receipts";
 import { parseBankakDate } from "../lib/bankak-ocr";
 import { deleteReceiptImage, saveReceiptImage } from "../lib/receipt-images";
 import { receiptKeys } from "./use-receipts";
+import { randomUUID } from "expo-crypto";
 
 export interface CreateReceiptInput {
   sourceImageUri: string;
@@ -35,8 +36,11 @@ export function useCreateReceipt() {
       const parsedAmount = Number.parseFloat(form.amount.replace(/,/g, ""));
       const transactionAt = parseBankakDate(form.transactionAt);
 
+      const newId = randomUUID();
+
       try {
         await addReceipt({
+          id: newId,
           referenceNumber,
           transactionAt,
           transactionType: form.transactionType.trim(),
@@ -57,6 +61,7 @@ export function useCreateReceipt() {
 
       return imageFilename;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: receiptKeys.all }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: receiptKeys.all }),
   });
 }

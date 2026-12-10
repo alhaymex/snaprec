@@ -1,3 +1,4 @@
+import { type Control, Controller } from "react-hook-form";
 import { Text, TextInput, View } from "react-native";
 
 export interface ReceiptFormValues {
@@ -34,12 +35,14 @@ function FieldInput({
   onChangeText,
   placeholder,
   keyboardType,
+  error,
 }: {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
   keyboardType?: "default" | "decimal-pad";
+  error?: string;
 }) {
   return (
     <View className="gap-1.5">
@@ -52,78 +55,147 @@ function FieldInput({
         placeholder={placeholder}
         placeholderTextColor="#9ca3af"
         keyboardType={keyboardType ?? "default"}
-        className="rounded-xl border border-input bg-card px-3.5 py-3 text-base text-foreground"
+        className={
+          error
+            ? "rounded-xl border border-destructive bg-card px-3.5 py-3 text-base text-foreground"
+            : "rounded-xl border border-input bg-card px-3.5 py-3 text-base text-foreground"
+        }
       />
+      {error ? <Text className="text-xs text-destructive">{error}</Text> : null}
     </View>
   );
 }
 
-export function ReceiptForm({
-  values,
-  onChange,
-}: {
-  values: ReceiptFormValues;
-  onChange: <K extends keyof ReceiptFormValues>(key: K, value: ReceiptFormValues[K]) => void;
-}) {
+export function ReceiptForm({ control }: { control: Control<ReceiptFormValues> }) {
   return (
     <View className="gap-3">
-      <FieldInput
-        label="Reference Number (رقم العملية)"
-        value={values.referenceNumber}
-        onChangeText={(v) => onChange("referenceNumber", v)}
+      <Controller
+        control={control}
+        name="referenceNumber"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="Reference Number (رقم العملية)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
-      <FieldInput
-        label="Date & Time (التاريخ والوقت)"
-        value={values.transactionAt}
-        onChangeText={(v) => onChange("transactionAt", v)}
+      <Controller
+        control={control}
+        name="transactionAt"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="Date & Time (التاريخ والوقت)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
-      <FieldInput
-        label="Transaction Type (نوع العملية)"
-        value={values.transactionType}
-        onChangeText={(v) => onChange("transactionType", v)}
+      <Controller
+        control={control}
+        name="transactionType"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="Transaction Type (نوع العملية)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
       <View className="flex-row gap-3">
         <View className="flex-1">
-          <FieldInput
-            label="Amount (المبلغ)"
-            value={values.amount}
-            onChangeText={(v) => onChange("amount", v)}
-            keyboardType="decimal-pad"
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field, fieldState }) => (
+              <FieldInput
+                label="Amount (المبلغ)"
+                value={field.value}
+                onChangeText={field.onChange}
+                keyboardType="decimal-pad"
+                error={fieldState.error?.message}
+              />
+            )}
           />
         </View>
         <View className="w-24">
-          <FieldInput
-            label="Currency"
-            value={values.currency}
-            onChangeText={(v) => onChange("currency", v)}
+          <Controller
+            control={control}
+            name="currency"
+            render={({ field, fieldState }) => (
+              <FieldInput
+                label="Currency"
+                value={field.value}
+                onChangeText={field.onChange}
+                error={fieldState.error?.message}
+              />
+            )}
           />
         </View>
       </View>
-      <FieldInput
-        label="From Account (من)"
-        value={values.fromAccount}
-        onChangeText={(v) => onChange("fromAccount", v)}
+      <Controller
+        control={control}
+        name="fromAccount"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="From Account (من)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
-      <FieldInput
-        label="To Account (إلى)"
-        value={values.toAccount}
-        onChangeText={(v) => onChange("toAccount", v)}
+      <Controller
+        control={control}
+        name="toAccount"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="To Account (إلى)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
-      <FieldInput
-        label="Status (الحالة)"
-        value={values.status}
-        onChangeText={(v) => onChange("status", v)}
+      <Controller
+        control={control}
+        name="status"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="Status (الحالة)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
-      <FieldInput
-        label="Recipient Name (إسم المرسل اليه)"
-        value={values.recipientName}
-        onChangeText={(v) => onChange("recipientName", v)}
+      <Controller
+        control={control}
+        name="recipientName"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="Recipient Name (إسم المرسل اليه)"
+            value={field.value}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
       />
-      <FieldInput
-        label="Comment (التعليق)"
-        value={values.comment}
-        onChangeText={(v) => onChange("comment", v)}
-        placeholder="Optional"
+      <Controller
+        control={control}
+        name="comment"
+        render={({ field, fieldState }) => (
+          <FieldInput
+            label="Comment (التعليق)"
+            value={field.value}
+            onChangeText={field.onChange}
+            placeholder="Optional"
+            error={fieldState.error?.message}
+          />
+        )}
       />
     </View>
   );
