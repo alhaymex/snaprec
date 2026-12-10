@@ -7,6 +7,7 @@ import migrations from "../../drizzle/migrations";
 import { db } from "../db";
 import { queryClient } from "../lib/query-client";
 import "../global.css";
+import { ClearGlassButton } from "@/components/glass-button";
 
 export default function RootLayout() {
   const router = useRouter();
@@ -28,6 +29,8 @@ export default function RootLayout() {
     return null;
   }
 
+  const iconTint = isDark ? "#fafafa" : "#0a0a0a";
+
   return (
     <QueryClientProvider client={queryClient}>
       <ShareIntentProvider
@@ -42,11 +45,30 @@ export default function RootLayout() {
             headerTitleStyle: { color: isDark ? "#fafafa" : "#0a0a0a" },
           }}
         >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen
-            name="new"
-            options={{ presentation: "modal", headerShown: false }}
-          />
+            name="index"
+            options={{
+              title: "SnapRec",
+              headerLargeTitle: true,
+              headerLargeTitleShadowVisible: false,
+              headerLargeStyle: {
+                backgroundColor: isDark ? "#0a0a0a" : "#ffffff",
+              },
+              headerLargeTitleStyle: { color: isDark ? "#fafafa" : "#0a0a0a" },
+            }}
+          >
+            <Stack.Toolbar placement="right">
+              <Stack.Toolbar.View hidesSharedBackground>
+                <ClearGlassButton
+                  symbol={{ ios: "line.3.horizontal", android: "more_vert" }}
+                  label="Menu"
+                  tint={iconTint}
+                  onPress={() => router.push("/")}
+                />
+              </Stack.Toolbar.View>
+            </Stack.Toolbar>
+          </Stack.Screen>
+          <Stack.Screen name="new" options={{ presentation: "modal", headerShown: false }} />
           <Stack.Screen
             name="receipt/[id]"
             options={{

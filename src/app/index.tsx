@@ -81,7 +81,7 @@ export default function Index() {
     >
       <View className="gap-3 pb-3 pt-2">
         <View className="px-4">
-          <Text className="text-3xl font-bold tracking-tight text-foreground">Receipts</Text>
+          {/*<Text className="text-3xl font-bold tracking-tight text-foreground">Receipts</Text>*/}
           <Text className="text-sm text-muted-foreground">{filtered.length} saved</Text>
         </View>
 
@@ -135,6 +135,7 @@ export default function Index() {
         )}
         contentContainerClassName="gap-4 px-4 pb-24"
         showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="automatic"
         ListEmptyComponent={
           <View className="items-center py-20">
             {isLoading ? (

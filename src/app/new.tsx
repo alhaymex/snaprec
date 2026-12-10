@@ -56,21 +56,13 @@ export default function NewReceiptScreen() {
     image?: string;
   }>();
 
-  const path = resolveImagePath(
-    routePath,
-    routeImage,
-    shareIntent.files?.[0]?.path,
-  );
+  const path = resolveImagePath(routePath, routeImage, shareIntent.files?.[0]?.path);
 
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    "loading",
-  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [form, setForm] = useState<ReceiptFormValues>(EMPTY_RECEIPT_FORM);
   const [error, setError] = useState<string | null>(null);
   const createReceipt = useCreateReceipt();
-  const { data: duplicate } = useReceiptByReference(
-    status === "ready" ? form.referenceNumber : "",
-  );
+  const { data: duplicate } = useReceiptByReference(status === "ready" ? form.referenceNumber : "");
 
   useEffect(() => {
     if (!path) return;
@@ -103,9 +95,7 @@ export default function NewReceiptScreen() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Text recognition failed",
-          );
+          setError(err instanceof Error ? err.message : "Text recognition failed");
           setStatus("error");
         }
       }
@@ -118,10 +108,7 @@ export default function NewReceiptScreen() {
     };
   }, [path]);
 
-  function updateField<K extends keyof ReceiptFormValues>(
-    key: K,
-    value: ReceiptFormValues[K],
-  ) {
+  function updateField<K extends keyof ReceiptFormValues>(key: K, value: ReceiptFormValues[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -156,13 +143,8 @@ export default function NewReceiptScreen() {
         className="flex-1 items-center justify-center gap-4 bg-background px-6"
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
       >
-        <Text className="text-center text-base text-muted-foreground">
-          No image selected.
-        </Text>
-        <Pressable
-          onPress={finish}
-          className="rounded-2xl bg-primary px-6 py-3 active:opacity-80"
-        >
+        <Text className="text-center text-base text-muted-foreground">No image selected.</Text>
+        <Pressable onPress={finish} className="rounded-2xl bg-primary px-6 py-3 active:opacity-80">
           <Text className="font-semibold text-primary-foreground">Go back</Text>
         </Pressable>
       </View>
@@ -185,9 +167,7 @@ export default function NewReceiptScreen() {
           keyboardDismissMode="interactive"
           automaticallyAdjustKeyboardInsets
         >
-          <Text className="text-2xl font-bold tracking-tight text-foreground">
-            Review receipt
-          </Text>
+          <Text className="text-2xl font-bold tracking-tight text-foreground">Review receipt</Text>
 
           <View
             className="w-56 self-center overflow-hidden rounded-2xl border border-border bg-muted"
@@ -203,17 +183,13 @@ export default function NewReceiptScreen() {
           {status === "loading" ? (
             <View className="flex-row items-center gap-3 rounded-2xl border border-border p-4">
               <ActivityIndicator />
-              <Text className="text-muted-foreground">
-                Recognizing receipt fields…
-              </Text>
+              <Text className="text-muted-foreground">Recognizing receipt fields…</Text>
             </View>
           ) : null}
 
           {status === "error" ? (
             <View className="gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-4">
-              <Text className="font-semibold text-destructive">
-                Could not read the receipt
-              </Text>
+              <Text className="font-semibold text-destructive">Could not read the receipt</Text>
               <Text className="text-sm text-destructive">{error}</Text>
             </View>
           ) : null}
@@ -227,11 +203,8 @@ export default function NewReceiptScreen() {
                       Receipt already saved
                     </Text>
                     <Text className="text-sm text-foreground">
-                      #{duplicate.referenceNumber} · {duplicate.amount}{" "}
-                      {duplicate.currency}
-                      {duplicate.recipientName
-                        ? ` · ${duplicate.recipientName}`
-                        : ""}
+                      #{duplicate.referenceNumber} · {duplicate.amount} {duplicate.currency}
+                      {duplicate.recipientName ? ` · ${duplicate.recipientName}` : ""}
                     </Text>
                   </View>
                   <Pressable
@@ -271,11 +244,7 @@ export default function NewReceiptScreen() {
                   }
                 >
                   <Text className="font-semibold text-primary-foreground">
-                    {createReceipt.isPending
-                      ? "Saving…"
-                      : duplicate
-                        ? "Already saved"
-                        : "Confirm"}
+                    {createReceipt.isPending ? "Saving…" : duplicate ? "Already saved" : "Confirm"}
                   </Text>
                 </Pressable>
               </View>
